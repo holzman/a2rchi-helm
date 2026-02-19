@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name:  {{ include "archi.fullname" . }}-postgres
+  labels:
+    app: {{ include "archi.fullname" . }}-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "archi.fullname" . }}-postgres
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: {{ include "archi.fullname" . }}-postgres
+    spec:
+      containers:
+        - args:
+            - postgres
+            - -p
+            - "5432"
+          env:
+            - name: PGPORT
+              value: "5432"
+            - name: POSTGRES_DB
+              value: {{ .Values.postgres.auth.database }}
+            - name: POSTGRES_PASSWORD
+              value: hello
+            - name: PPOSTGRES_USER
+              value: archi
+            - name: VERBOSITY
+              value: "3"
+          envFrom:
+            - configMapRef:
+                name: env
+          image: {{ .Values.postgres.image }}
+          livenessProbe:
+            tcpSocket:
+              port: 5432               # simple TCP connect test
+            initialDelaySeconds: 30   # give the DB a bit of time to start
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3       # after 3 consecutive failures → restart
+          readinessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          name: postgres-wisdqm
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: {{ include "archi.fullname" . }}-pg-wisdqm
+            - mountPath: /docker-entrypoint-initdb.d/init.sql
+              name: {{ include "archi.fullname" . }}-postgres-init
+              subPath: init.sql
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      restartPolicy: Always
+      volumes:
+        - name: {{ include "archi.fullname" . }}-pg-wisdqm
+          persistentVolumeClaim:
+            claimName: {{ include "archi.fullname" . }}-pg-wisdqm
+        - configMap:
+            items:
+              - key: init.sql
+                path: init.sql
+            name: {{ include "archi.fullname" . }}-postgres-init
+          name: {{ include "archi.fullname" . }}-postgres-init

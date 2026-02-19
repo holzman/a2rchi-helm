@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    {{- include "archi.labels" . | nindent 4 }}
+  name: {{ include "archi.fullname" . }}-data-manager
+spec:
+  ports:
+    - name: data-manager-port
+      port: {{ .Values.datamanager.externalPort }}
+      targetPort: {{ .Values.datamanager.port }}
+  selector:
+    service: {{ include "archi.fullname" . }}-data-manager
