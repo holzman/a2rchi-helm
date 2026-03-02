@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    app: {{ include "archi.fullname" . }}-config-seed
+  name:  {{ include "archi.fullname" . }}-config-seed
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - args:
+        - bash
+        - -lc
+        - python -m src.cli.tools.config_seed
+      env:
+        - name: CONFIG_PATH
+          value: /rendered-config/config.yaml #/root/archi/configs/config.yaml #
+        - name: PGDATABASE
+          value: archi-db
+        - name: PGHOST
+          value: {{ include "archi.fullname" . }}-postgres
+        - name: PGPORT
+          value: "5432"
+        - name: PGUSER
+          value: archi
+        - name: PG_PASSWORD
+          value: /run/secrets/pg-password
+        - name: VERBOSITY
+          value: "3"
+      image: {{ .Values.chat.image }}
+      name: wisdqm-config-seed
+      volumeMounts:
+        - mountPath: /rendered-config
+          name: {{ include "archi.fullname" . }}-chat-config
+          readOnly: true
+        - name: secrets
+          mountPath: /run/secrets/
+          readOnly: true
+  imagePullSecrets:
+    - name: gitlab-registry-secret
+  restartPolicy: Never
+  initContainers:
+    - name: wait-for-db
+      image: busybox
+      command:
+        - sh
+        - -c
+        - |
+          until nc -z {{ include "archi.fullname" . }}-postgres 5432; do
+            echo "waiting for postgres…"
+            sleep 2
+          done
+  volumes:
+    - configMap:
+        name: {{ include "archi.fullname" . }}-chat-config
+      name: {{ include "archi.fullname" . }}-chat-config
+    - name: secrets
+      secret:
+        secretName: {{ include "archi.fullname" . }}-secrets
+        items:
+          - key: pg-password
+            path: pg-password

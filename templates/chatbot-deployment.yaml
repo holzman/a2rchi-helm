@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: {{ include "archi.fullname" . }}-chat
+  name:  {{ include "archi.fullname" . }}-chat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      service: {{ include "archi.fullname" . }}-chat
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        service: {{ include "archi.fullname" . }}-chat
+    spec:
+      automountServiceAccountToken: false
+      tolerations:
+        - key: "gpu"
+          value: "true"
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: {{ include "archi.fullname" . }}-chat
+          env:
+            - name: GIT_TOKEN_FILE
+              value: /run/secrets/git-token
+            - name: GIT_USERNAME_FILE
+              value: /run/secrets/git-username
+            - name: OLLAMA_HOST
+            - name: PGDATABASE
+              value: archi-db
+            - name: PGHOST
+              value: {{ include "archi.fullname" . }}-postgres
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: archi
+            - name: PG_PASSWORD
+              value: /run/secrets/pg-password
+            - name: SSO_PASSWORD_FILE
+              value: /run/secrets/sso-password
+            - name: SSO_USERNAME_FILE
+              value: /run/secrets/sso-username
+            - name: VERBOSITY
+              value: "3"
+          image: {{ .Values.chat.image }}
+          #resources:
+          #  requests:
+          #    memory: "512Mi"
+          #    cpu: "250m"
+          #  limits:
+          #    memory: "1Gi" 
+          #    cpu: "1000m"
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /api/health 
+              port: {{ .Values.chat.port }}
+            initialDelaySeconds: 900
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health 
+              port: {{ .Values.chat.port }}
+            initialDelaySeconds: 60
+            periodSeconds: 5
+          #resources:
+          #  limits:
+          #    nvidia.com/mig-4g.40gb: "1"
+          #  requests:
+          #    nvidia.com/mig-4g.40gb: "1"
+          ports:
+            - containerPort: {{ .Values.chat.port }}
+              protocol: TCP
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets/
+              readOnly: true
+            - mountPath: /root/data
+              name: {{ include "archi.fullname" . }}-data-wisdqm
+            - mountPath: /root/archi/configs
+              name: {{ include "archi.fullname" . }}-chat-config
+            - mountPath: /root/archi/data/prompts
+              name: {{ include "archi.fullname" . }}-chat-prompts
+            - mountPath: /root/archi/agents
+              name: {{ include "archi.fullname" . }}-chat-agents
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      restartPolicy: Always
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ include "archi.fullname" . }}-secrets
+            items:
+              - key: git-token
+                path: git-token
+              - key: git-username
+                path: git-username
+              - key: sso-password
+                path: sso-password
+              - key: sso-username
+                path: sso-username
+              - key: pg-password
+                path: pg-password
+        - name: {{ include "archi.fullname" . }}-data-wisdqm
+          persistentVolumeClaim:
+            claimName: {{ include "archi.fullname" . }}-data-wisdqm
+        - configMap:
+            name: {{ include "archi.fullname" . }}-chat-config
+          name: {{ include "archi.fullname" . }}-chat-config
+        - name: {{ include "archi.fullname" . }}-chat-prompts
+          persistentVolumeClaim:
+            claimName: {{ include "archi.fullname" . }}-chat-prompts
+        - configMap:
+            name: {{ include "archi.fullname" . }}-chat-agents
+          name: {{ include "archi.fullname" . }}-chat-agents

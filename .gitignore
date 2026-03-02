@@ -1,0 +1,4 @@
+compose.yaml
+templates/secrets.yaml
+templates/env-configmap.yaml
+.DS_Store

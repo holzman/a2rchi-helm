@@ -1,8 +1,6 @@
-openaiApiKey: not-an-actual-password
-
 chat:
-  port: 7024
-  externalPort: 7024
+  port: 7869
+  externalPort: 7869
   ingress:
     enabled: true
 
@@ -14,24 +12,31 @@ chat:
       secretName: a2rchi-foo-edu-els
 
   # add chat image that a2rchi built
-  image: localregistry.foo.edu/a2rchi-chat:latest
-chromadb:
-  # add chat image that a2rchi built  
-  image: localregistry.foo.edu/chromadb:latest
+  image: gitlab-registry.cern.ch/archi/cms-wisdqm/chatbot-wisdqm:latest #localregistry.foo.edu/a2rchi-chat:latest
 
-uploader:
-  image: localregistry.foo.edu/a2rchi-uploader:latest
-  port: 5001
-  externalPort: 5001
+imagePullSecrets:
+  - name: gitlab-registry-secret
 
-postgresql:
+gitlabRegistry:
+  dockerconfigjson: eyJhdXRocyI6eyJnaXRsYWItcmVnaXN0cnkuY2Vybi5jaCI6eyJ1c2VybmFtZSI6ImpzYWxhc2dhIiwicGFzc3dvcmQiOiJnbHBhdC1PNlpBUEU4U3NsYzNpdjN0QUNPM3FtODZNUXAxT2pKbmJIY0suMDEuMTAxNzBnYTlhIiwiZW1haWwiOiJqdWFuLnBhYmxvLnNhbGFzLmdhbGluZG9AY2Vybi5jaCIsImF1dGgiOiJhbk5oYkdGeloyRTZaMnh3WVhRdFR6WmFRVkJGT0ZOemJHTXphWFl6ZEVGRFR6TnhiVGcyVFZGd01VOXFTbTVpU0dOTExqQXhMakV3TVRjd1oyRTVZUT09In19fQ==
+
+
+datamanager:
+  image:  gitlab-registry.cern.ch/archi/cms-wisdqm/data-manager-wisdqm:latest #localregistry.foo.edu/a2rchi-uploader:latest
+  port: 7871
+  externalPort: 7871
+
+ollama:
+  url: https://ollama.fnal.gov
+
+postgres:
   global:
     security:
       allowInsecureImages: true
   auth:
-    existingSecret: "{{ .Release.Name }}-postgresql-password"
-    username: a2rchi
-    database: a2rchi
+    existingSecret: "{{ .Release.Name }}-postgres-password"
+    username: archi
+    database: archi-db
   enabled: true
   primary:
     initdb:
@@ -49,36 +54,7 @@ postgresql:
     enabled: false
     serviceMonitor:
       enabled: true
-    image:
-      repository: bitnami/postgres-exporter
-      tag: 0.17.1-debian-12-r12
-      pullPolicy: Always
-prompt:
-  main: |
-    You are a conversational chatbot named A2rchi who helps people navigate a computing cluster named SubMIT.
-    You will be provided context to help you answer their questions. Using your Linux and computing knowledge,
-    answer the question at the end. Unless otherwise indicated, assume the users are not well versed in
-    computing. Please do not assume that SubMIT machines have anything installed on top of native Linux except
-    if the context mentions it. If you don't know, say "I don't know", if you need to ask a follow up question, please do.
+  image: gitlab-registry.cern.ch/archi/cms-wisdqm/archi-wisdqm-postgres:latest
+  configuration: |
+    listen_addresses = '*'
 
-    Context: {context}
-    Question: {question}
-    
-    Helpful Answer:
-    
-
-  condense: |
-    Given the following conversation between you (the AI named A2rchi), a human user who needs help, and an expert, and a follow up question,
-    rephrase the follow up question to be a standalone question, in its original language.
-    
-    Chat History:
-    {chat_history}
-    Follow Up Input: {question}
-    Standalone question:
-
-weblists:
-  miscellanea.list:
-    - https://physics.mit.edu/faculty/christoph-paus
-    
-ollama:
-  url: "https://ollama.foo.com"

@@ -1,0 +1,33 @@
+apiVersion: v1
+data:
+  docs.list: |-
+    # SSO links
+    sso-https://twiki.cern.ch/twiki/bin/view/CMS/OnlineDQMShifts
+    sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMOnlineShortTermInstr
+    sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftInfo
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftBeamMonitor
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftBeamPixel
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftFEDIntegrity
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftL1T
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftTriggerEmulator
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftHLT
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftSiPixel
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftSiStrip
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftPreshower
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftEcal
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftHcal
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftDT
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftRPC
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftCSC
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/DQMShiftGEM
+    #sso-https://twiki.cern.ch/twiki/bin/view/CMS/CTPPSDQM
+    #sso-https://twiki.cern.ch/twiki/bin/viewauth/CMS/DQMShiftInstructions
+    #sso-https://twiki.cern.ch/twiki/bin/viewauth/CMS/OnlineWBContactList
+    #sso-https://twiki.cern.ch/twiki/bin/viewauth/CMS/ZDCSoftwareHome#DQM_Guide_for_Shifters
+    # git
+    #git-https://gitlab.cern.ch/cms-ppd/documentation/cms-ppd.git
+kind: ConfigMap
+metadata:
+  labels:
+    app: {{ include "archi.fullname" . }}-data-manager
+  name: data-manager-weblists

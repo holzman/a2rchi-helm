@@ -5,8 +5,8 @@ metadata:
   annotations:
     haproxy.router.openshift.io/timeout: 300s
   labels:
-    app: {{ include "a2rchi.fullname" . }}-chat
-  name: {{ include "a2rchi.fullname" . }}-chat
+    app: {{ include "archi.fullname" . }}-chat
+  name: {{ include "archi.fullname" . }}-chat
 spec:
   rules:
   - host: {{ .Values.chat.ingress.hostname }}
@@ -14,7 +14,7 @@ spec:
       paths:
       - backend:
           service:
-            name: {{ include "a2rchi.fullname" . }}-chat
+            name: {{ include "archi.fullname" . }}-chat
             port: 
               name: chat-port
         pathType: ImplementationSpecific
