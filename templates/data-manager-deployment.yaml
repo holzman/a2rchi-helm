@@ -33,16 +33,22 @@ spec:
             value: "5432"
           - name: PGUSER
             value: archi
+          - name: PG_PASSWORD
+            value: /run/secrets/pg-password
           - name: SSO_PASSWORD_FILE
             value: /run/secrets/sso-password
           - name: SSO_USERNAME_FILE
             value: /run/secrets/sso-username
           - name: VERBOSITY
             value: "3"
-        envFrom:
-          - configMapRef:
-              name: env
         image: {{ .Values.datamanager.image }}
+        #resources:
+        #  requests:
+        #    memory: "512Mi"
+        #    cpu: "250m"
+        #  limits:
+        #    memory: "1.5Gi"   # Firefox alone needs ~500MB-1GB
+        #    cpu: "1000m"
         ports:
           - containerPort: {{ .Values.datamanager.port }}
             protocol: TCP
@@ -54,8 +60,8 @@ spec:
             name: {{ include "archi.fullname" . }}-data-wisdqm
           - mountPath: /root/archi/configs
             name: {{ include "archi.fullname" . }}-chat-config
-          - mountPath: /root/archi/weblists
-            name: data-manager-weblists
+          #- mountPath: /root/archi/weblists
+          #  name: data-manager-weblists
       imagePullSecrets:
         - name: gitlab-registry-secret
       restartPolicy: Always
@@ -72,12 +78,14 @@ spec:
                 path: sso-password
               - key: sso-username
                 path: sso-username
+              - key: pg-password
+                path: pg-password
         - name: {{ include "archi.fullname" . }}-data-wisdqm
           persistentVolumeClaim:
             claimName: {{ include "archi.fullname" . }}-data-wisdqm
         - configMap:
             name: {{ include "archi.fullname" . }}-chat-config
           name: {{ include "archi.fullname" . }}-chat-config
-        - configMap:
-            name: data-manager-weblists
-          name: data-manager-weblists
+        #- configMap:
+        #    name: data-manager-weblists
+        #  name: data-manager-weblists

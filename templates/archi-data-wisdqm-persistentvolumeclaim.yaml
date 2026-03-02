@@ -3,6 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   labels:
     app: {{ include "archi.fullname" . }}-data-wisdqm
+    service: {{ include "archi.fullname" . }}-chat
+    app: {{ include "archi.fullname" . }}-chat
   name:  {{ include "archi.fullname" . }}-data-wisdqm
 spec:
   accessModes:

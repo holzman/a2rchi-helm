@@ -5,6 +5,7 @@ metadata:
     app: {{ include "archi.fullname" . }}-config-seed
   name:  {{ include "archi.fullname" . }}-config-seed
 spec:
+  automountServiceAccountToken: false
   containers:
     - args:
         - bash
@@ -21,8 +22,8 @@ spec:
           value: "5432"
         - name: PGUSER
           value: archi
-        - name: PGPASSWORD
-          value: hello
+        - name: PG_PASSWORD
+          value: /run/secrets/pg-password
         - name: VERBOSITY
           value: "3"
       image: {{ .Values.chat.image }}
@@ -31,10 +32,30 @@ spec:
         - mountPath: /rendered-config
           name: {{ include "archi.fullname" . }}-chat-config
           readOnly: true
+        - name: secrets
+          mountPath: /run/secrets/
+          readOnly: true
   imagePullSecrets:
     - name: gitlab-registry-secret
   restartPolicy: Never
+  initContainers:
+    - name: wait-for-db
+      image: busybox
+      command:
+        - sh
+        - -c
+        - |
+          until nc -z {{ include "archi.fullname" . }}-postgres 5432; do
+            echo "waiting for postgres…"
+            sleep 2
+          done
   volumes:
     - configMap:
         name: {{ include "archi.fullname" . }}-chat-config
       name: {{ include "archi.fullname" . }}-chat-config
+    - name: secrets
+      secret:
+        secretName: {{ include "archi.fullname" . }}-secrets
+        items:
+          - key: pg-password
+            path: pg-password

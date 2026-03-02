@@ -83,6 +83,7 @@ data:
       chat_app:
         agent_class: WisDQMAgent
         agents_dir: "/root/archi/agents"
+        recursion_limit: 50
         default_provider: local
         default_model: gpt-oss:20b
         skills_dir: ""
@@ -145,7 +146,7 @@ data:
         local_users_csv_dir: ""
         flask_debug_mode: True
       vectorstore:
-        # postgres with pgvector is the storage backend
+        # PostgreSQL with pgvector is the storage backend
         backend: postgres
         # Distance metric for similarity search: "cosine", "l2", "inner_product"
         distance_metric: cosine
@@ -209,7 +210,7 @@ data:
           selenium_scraper:
             enabled: False
             visible: False
-            use_for_scraping: False
+            use_for_scraping: True
             selenium_class: CERNSSOScraper
             selenium_class_map:
               CERNSSOScraper:
@@ -251,13 +252,159 @@ data:
               - Jane
               - Doe
             greeting_patterns:
-              - ^(hi|hello|hey|greetings|dear)\\b
-              - ^\\w+,\\s*
+              - ^(hi|hello|hey|greetings|dear)\b
+              - ^\w+,\s*
             signoff_patterns:
-              - \\b(regards|sincerely|best regards|cheers|thank you)\\b
-              - ^\\s*[-~]+\\s*$
-            email_pattern: '[\\w\\.-]+@[\\w\\.-]+\\.\\w+'
-            username_pattern: '\\[~[^\\]]+\\]'
+              - \b(regards|sincerely|best regards|cheers|thank you)\b
+              - ^\s*[-~]+\s*$
+            email_pattern: '[\w\.-]+@[\w\.-]+\.\w+'
+            username_pattern: '\[~[^\]]+\]'
+
+    archi:
+      pipelines: ['QAPipeline']
+      agent_description: No description provided
+      pipeline_map:
+        QAPipeline:
+          max_tokens: 10000
+          prompts:
+            required:
+              condense_prompt: null
+              chat_prompt: null
+          models:
+            required:
+              condense_model: DumbLLM
+              chat_model: DumbLLM
+        GradingPipeline:
+          max_tokens: 10000
+          prompts:
+            required:
+              final_grade_prompt: null
+            optional:
+              summary_prompt: null
+              analysis_prompt: null
+          models:
+            required:
+              final_grade_model: HuggingFaceOpenLLM
+            optional:
+              summary_model: HuggingFaceOpenLLM
+              analysis_model: HuggingFaceOpenLLM
+        ImageProcessingPipeline:
+          max_tokens: 10000
+          prompts:
+            required:
+              image_processing_prompt: null
+          models:
+            required:
+              image_processing_model: HuggingFaceImageLLM
+        CMSCompOpsAgent:
+          recursion_limit: 100
+          prompts:
+            required:
+              agent_prompt: null
+          models:
+            required:
+              agent_model: OllamaInterface
+        WisDQMAgent:
+          recursion_limit: 100
+          prompts:
+            required:
+              agent_prompt: null
+          models:
+            required:
+              agent_model: OllamaInterface
+
+      model_class_map:
+        AnthropicLLM:
+          class: AnthropicLLM
+          kwargs:
+            model_name: claude-3-opus-20240229
+            temperature: 1
+        OpenAILLM:
+          class: OpenAILLM
+          kwargs:
+            model_name: gpt-4o
+            temperature: 1
+        DumbLLM:
+          class: DumbLLM
+          kwargs:
+            sleep_time_mean: 3
+            filler: I am a dummy LLM response.
+        LlamaLLM:
+          class: LlamaLLM
+          kwargs:
+            base_model: meta-llama/Llama-2-7b-chat-hf
+            peft_model: null
+            enable_salesforce_content_safety: False
+            quantization: True
+            max_new_tokens: 4096
+            seed: null
+            do_sample: True
+            min_length: null
+            use_cache: True
+            top_p: 0.9
+            temperature: 0.6
+            top_k: 50
+            repetition_penalty: 1.0
+            length_penalty: 1
+            max_padding_length: null
+        HuggingFaceOpenLLM:
+          class: HuggingFaceOpenLLM
+          kwargs:
+            base_model: Qwen/Qwen2.5-7B-Instruct-1M
+            peft_model: null
+            enable_salesforce_content_safety: False
+            quantization: True
+            max_new_tokens: 4096
+            seed: null
+            do_sample: True
+            min_length: null
+            use_cache: True
+            top_p: 0.9
+            temperature: 0.6
+            top_k: 50
+            repetition_penalty: 1.0
+            length_penalty: 1
+            max_padding_length: null
+        HuggingFaceImageLLM:
+          class: HuggingFaceImageLLM
+          kwargs:
+            base_model: Qwen/Qwen2.5-VL-7B-Instruct
+            quantization: True
+            min_pixels: 175616
+            max_pixels: 1003520
+            max_new_tokens: 4096
+            seed: null
+            do_sample: False
+            min_length: null
+            use_cache: True
+            top_k: 50
+            repetition_penalty: 1.0
+            length_penalty: 1
+        VLLM:
+          class: VLLM
+          kwargs:
+            base_model: Qwen/Qwen2.5-7B-Instruct-1M
+            seed: null
+            enable_salesforce_content_safety: False
+            max_new_tokens: 4096
+            top_p: 0.95
+            temperature: 0.6
+            top_k: 50
+            repetition_penalty: 1.0
+            tensor_parallel_size: 1
+            gpu_memory_utilization: 0.7
+            trust_remote_code: True
+            tokenizer_mode: auto
+            max_model_len: 10000
+        OllamaInterface:
+          class: OllamaInterface
+          kwargs:
+            base_model: gemma3
+            temperature: 1
+            max_tokens: 1000
+            url: http://localhost:7870
+      chain_update_time: 10
+      mcp_servers: {}
 kind: ConfigMap
 metadata:
   annotations:

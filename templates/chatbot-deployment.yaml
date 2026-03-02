@@ -37,16 +37,22 @@ spec:
               value: "5432"
             - name: PGUSER
               value: archi
+            - name: PG_PASSWORD
+              value: /run/secrets/pg-password
             - name: SSO_PASSWORD_FILE
               value: /run/secrets/sso-password
             - name: SSO_USERNAME_FILE
               value: /run/secrets/sso-username
             - name: VERBOSITY
               value: "3"
-          envFrom:
-            - configMapRef:
-                name: env
           image: {{ .Values.chat.image }}
+          #resources:
+          #  requests:
+          #    memory: "512Mi"
+          #    cpu: "250m"
+          #  limits:
+          #    memory: "1Gi" 
+          #    cpu: "1000m"
           imagePullPolicy: Always
           livenessProbe:
             httpGet:
@@ -96,6 +102,8 @@ spec:
                 path: sso-password
               - key: sso-username
                 path: sso-username
+              - key: pg-password
+                path: pg-password
         - name: {{ include "archi.fullname" . }}-data-wisdqm
           persistentVolumeClaim:
             claimName: {{ include "archi.fullname" . }}-data-wisdqm

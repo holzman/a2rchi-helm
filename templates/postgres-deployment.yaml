@@ -16,6 +16,7 @@ spec:
       labels:
         app: {{ include "archi.fullname" . }}-postgres
     spec:
+      automountServiceAccountToken: false
       containers:
         - args:
             - postgres
@@ -26,15 +27,12 @@ spec:
               value: "5432"
             - name: POSTGRES_DB
               value: {{ .Values.postgres.auth.database }}
-            - name: POSTGRES_PASSWORD
-              value: hello
-            - name: PPOSTGRES_USER
+            - name: POSTGRES_USER
               value: archi
+            - name: POSTGRES_PASSWORD
+              value: /run/secrets/pg-password
             - name: VERBOSITY
               value: "3"
-          envFrom:
-            - configMapRef:
-                name: env
           image: {{ .Values.postgres.image }}
           livenessProbe:
             tcpSocket:
@@ -57,10 +55,19 @@ spec:
             - mountPath: /docker-entrypoint-initdb.d/init.sql
               name: {{ include "archi.fullname" . }}-postgres-init
               subPath: init.sql
+            - name: secrets
+              mountPath: /run/secrets/
+              readOnly: true
       imagePullSecrets:
         - name: gitlab-registry-secret
       restartPolicy: Always
       volumes:
+        - name: secrets
+          secret:
+            secretName: {{ include "archi.fullname" . }}-secrets
+            items:
+              - key: pg-password
+                path: pg-password
         - name: {{ include "archi.fullname" . }}-pg-wisdqm
           persistentVolumeClaim:
             claimName: {{ include "archi.fullname" . }}-pg-wisdqm
