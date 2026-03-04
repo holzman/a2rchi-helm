@@ -15,6 +15,7 @@ spec:
     metadata:
       labels:
         service: {{ include "archi.fullname" . }}-chat
+        app: {{ include "archi.fullname" . }}-chat        
     spec:
       automountServiceAccountToken: false
       tolerations:
@@ -24,28 +25,23 @@ spec:
       containers:
         - name: {{ include "archi.fullname" . }}-chat
           env:
-            - name: GIT_TOKEN_FILE
-              value: /run/secrets/git-token
-            - name: GIT_USERNAME_FILE
-              value: /run/secrets/git-username
             - name: OLLAMA_HOST
+              value: {{ .Values.ollama.url }}
             - name: PGDATABASE
-              value: archi-db
+              value: {{ .Values.postgres.auth.database }}
             - name: PGHOST
               value: {{ include "archi.fullname" . }}-postgres
             - name: PGPORT
               value: "5432"
             - name: PGUSER
               value: archi
-            - name: SSO_PASSWORD_FILE
-              value: /run/secrets/sso-password
-            - name: SSO_USERNAME_FILE
-              value: /run/secrets/sso-username
+            - name: PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "archi.fullname" . }}-secrets
+                  key: PG_PASSWORD
             - name: VERBOSITY
               value: "3"
-          envFrom:
-            - configMapRef:
-                name: env
           image: {{ .Values.chat.image }}
           imagePullPolicy: Always
           livenessProbe:
@@ -69,9 +65,9 @@ spec:
             - containerPort: {{ .Values.chat.port }}
               protocol: TCP
           volumeMounts:
-            - name: secrets
-              mountPath: /run/secrets/
-              readOnly: true
+            # - name: secrets
+            #   mountPath: /run/secrets/
+            #   readOnly: true
             - mountPath: /root/data
               name: {{ include "archi.fullname" . }}-data-wisdqm
             - mountPath: /root/archi/configs
@@ -80,22 +76,30 @@ spec:
               name: {{ include "archi.fullname" . }}-chat-prompts
             - mountPath: /root/archi/agents
               name: {{ include "archi.fullname" . }}-chat-agents
+            - mountPath: /root/.accounts
+              name: root-accounts
+            - mountPath: /.cache
+              name: hf-cache
       imagePullSecrets:
         - name: gitlab-registry-secret
       restartPolicy: Always
       volumes:
-        - name: secrets
-          secret:
-            secretName: {{ include "archi.fullname" . }}-secrets
-            items:
-              - key: git-token
-                path: git-token
-              - key: git-username
-                path: git-username
-              - key: sso-password
-                path: sso-password
-              - key: sso-username
-                path: sso-username
+        - name: root-accounts
+          emptyDir: {}
+        - name: hf-cache
+          emptyDir: {}
+        # - name: secrets
+        #   secret:
+        #     secretName: {{ include "archi.fullname" . }}-secrets
+        #     items:
+        #       - key: git-token
+        #         path: git-token
+        #       - key: git-username
+        #         path: git-username
+        #       - key: sso-password
+        #         path: sso-password
+        #       - key: sso-username
+        #         path: sso-username
         - name: {{ include "archi.fullname" . }}-data-wisdqm
           persistentVolumeClaim:
             claimName: {{ include "archi.fullname" . }}-data-wisdqm

@@ -37,7 +37,7 @@ postgres:
     existingSecret: "{{ .Release.Name }}-postgres-password"
     username: archi
     database: archi-db
-  enabled: true
+  enabled: false
   primary:
     initdb:
       scriptsConfigMap: "{{ .Release.Name }}-init-sql"

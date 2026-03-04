@@ -27,14 +27,14 @@ spec:
             - name: POSTGRES_DB
               value: {{ .Values.postgres.auth.database }}
             - name: POSTGRES_PASSWORD
-              value: hello
-            - name: PPOSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "archi.fullname" . }}-secrets
+                  key: PG_PASSWORD
+            - name: POSTGRES_USER
               value: archi
             - name: VERBOSITY
               value: "3"
-          envFrom:
-            - configMapRef:
-                name: env
           image: {{ .Values.postgres.image }}
           livenessProbe:
             tcpSocket:
@@ -52,7 +52,7 @@ spec:
             failureThreshold: 6
           name: postgres-wisdqm
           volumeMounts:
-            - mountPath: /var/lib/postgresql/data
+            - mountPath: /var/lib/postgresql
               name: {{ include "archi.fullname" . }}-pg-wisdqm
             - mountPath: /docker-entrypoint-initdb.d/init.sql
               name: {{ include "archi.fullname" . }}-postgres-init

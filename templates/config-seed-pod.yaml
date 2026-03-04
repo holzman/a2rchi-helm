@@ -22,7 +22,10 @@ spec:
         - name: PGUSER
           value: archi
         - name: PGPASSWORD
-          value: hello
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "archi.fullname" . }}-secrets
+              key: pg-password
         - name: VERBOSITY
           value: "3"
       image: {{ .Values.chat.image }}
